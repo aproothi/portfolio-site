@@ -4,103 +4,110 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 
-// Floating wireframe octahedra scattered through the scene
-const OCTA_DATA: [number, number, number, number, number][] = [
-  [-18, 7, -20, 0.35, 0.4],
-  [15, -5, -18, 0.5, -0.3],
-  [-12, -8, -25, 0.28, 0.6],
-  [20, 8, -22, 0.4, -0.5],
-  [-20, 2, -15, 0.22, 0.35],
-  [10, 12, -30, 0.45, 0.2],
-  [-5, -12, -20, 0.3, -0.45],
-  [18, -10, -28, 0.38, 0.55],
-  [-15, 10, -35, 0.25, -0.25],
-  [5, -8, -15, 0.18, 0.7],
-  [22, 3, -18, 0.32, -0.6],
-  [-8, 14, -22, 0.42, 0.3],
-];
+// ── Planets ──────────────────────────────────────────────────────────────────
 
-function FloatingOctahedra() {
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
+interface PlanetProps {
+  position: [number, number, number];
+  radius: number;
+  color: string;
+  atmosphereColor: string;
+  ring?: { color: string; innerR: number; outerR: number; tilt: [number, number, number] };
+  rotationSpeed?: number;
+}
 
+function Planet({ position, radius, color, atmosphereColor, ring, rotationSpeed = 0.05 }: PlanetProps) {
+  const ref = useRef<THREE.Group>(null!);
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    refs.current.forEach((mesh, i) => {
-      if (!mesh) return;
-      const speed = 0.15 + (i % 4) * 0.07;
-      const phase = i * 0.9;
-      mesh.rotation.x = t * speed + phase;
-      mesh.rotation.y = t * speed * 0.7 + phase;
-      mesh.position.y = mesh.userData.baseY + Math.sin(t * 0.3 + phase) * 0.4;
-    });
+    if (!ref.current) return;
+    ref.current.rotation.y = clock.elapsedTime * rotationSpeed;
   });
 
   return (
-    <>
-      {OCTA_DATA.map(([x, y, z, r], i) => (
-        <mesh
-          key={i}
-          ref={(el) => { refs.current[i] = el; }}
-          position={[x, y, z]}
-          userData={{ baseY: y }}
-        >
-          <octahedronGeometry args={[r, 0]} />
-          <meshBasicMaterial
-            color={i % 3 === 0 ? "#6622aa" : i % 3 === 1 ? "#441188" : "#331166"}
-            wireframe
-            transparent
-            opacity={0.08 + (i % 3) * 0.03}
-          />
+    <group position={position} ref={ref}>
+      {/* body */}
+      <mesh>
+        <sphereGeometry args={[radius, 32, 32]} />
+        <meshBasicMaterial color={color} />
+      </mesh>
+      {/* atmosphere glow */}
+      <mesh>
+        <sphereGeometry args={[radius * 1.18, 16, 16]} />
+        <meshBasicMaterial color={atmosphereColor} transparent opacity={0.12} side={THREE.BackSide} />
+      </mesh>
+      {/* ring */}
+      {ring && (
+        <mesh rotation={ring.tilt}>
+          <ringGeometry args={[ring.innerR, ring.outerR, 80]} />
+          <meshBasicMaterial color={ring.color} transparent opacity={0.28} side={THREE.DoubleSide} />
         </mesh>
-      ))}
-    </>
+      )}
+    </group>
   );
 }
 
-// Thin rotating torus rings
-const TORUS_DATA: [number, number, number, number, number, string][] = [
-  [-16, 4, -22, 2.2, 0.04, "#6600cc"],
-  [17, -3, -26, 3.0, 0.05, "#440099"],
-  [-6, -10, -18, 1.6, 0.035, "#8833dd"],
-  [12, 9, -32, 2.5, 0.04, "#550088"],
-  [-20, -6, -30, 1.8, 0.03, "#7722bb"],
-];
+// ── Comets ───────────────────────────────────────────────────────────────────
 
-function TorusRings() {
-  const refs = useRef<(THREE.Mesh | null)[]>([]);
+interface CometProps {
+  position: [number, number, number];
+  tailRotation: [number, number, number];
+}
+
+function Comet({ position, tailRotation }: CometProps) {
+  const ref = useRef<THREE.Group>(null!);
+  const basePos = useMemo(() => new THREE.Vector3(...position), [position]);
 
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    refs.current.forEach((mesh, i) => {
-      if (!mesh) return;
-      const speed = 0.08 + i * 0.03;
-      mesh.rotation.x = t * speed;
-      mesh.rotation.z = t * speed * 0.6 + i;
-    });
+    if (!ref.current) return;
+    const t = clock.elapsedTime * 0.12;
+    ref.current.position.x = basePos.x + Math.sin(t) * 1.5;
+    ref.current.position.y = basePos.y + Math.cos(t * 0.7) * 0.8;
   });
 
   return (
-    <>
-      {TORUS_DATA.map(([x, y, z, outerR, tubeR, color], i) => (
-        <mesh
-          key={i}
-          ref={(el) => { refs.current[i] = el; }}
-          position={[x, y, z]}
-        >
-          <torusGeometry args={[outerR, tubeR, 8, 40]} />
-          <meshBasicMaterial
-            color={color as string}
-            transparent
-            opacity={0.12}
-            wireframe={false}
-          />
-        </mesh>
-      ))}
-    </>
+    <group ref={ref} position={position}>
+      {/* nucleus */}
+      <mesh>
+        <sphereGeometry args={[0.18, 10, 10]} />
+        <meshBasicMaterial color="#ffffff" />
+      </mesh>
+      {/* inner bright tail */}
+      <mesh rotation={tailRotation} position={[0, 0, 0]}>
+        <coneGeometry args={[0.06, 3.5, 8]} />
+        <meshBasicMaterial color="#ccaaff" transparent opacity={0.45} />
+      </mesh>
+      {/* outer diffuse tail */}
+      <mesh rotation={tailRotation} position={[0, 0, 0]}>
+        <coneGeometry args={[0.18, 5.0, 8]} />
+        <meshBasicMaterial color="#7744cc" transparent opacity={0.15} />
+      </mesh>
+    </group>
   );
 }
 
-// Dense purple/white particle cloud
+// ── Nebulae ───────────────────────────────────────────────────────────────────
+
+function Nebula({ position, radius, color, secondaryColor }: {
+  position: [number, number, number];
+  radius: number;
+  color: string;
+  secondaryColor: string;
+}) {
+  return (
+    <group position={position}>
+      <mesh>
+        <sphereGeometry args={[radius, 10, 10]} />
+        <meshBasicMaterial color={color} transparent opacity={0.07} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+      <mesh>
+        <sphereGeometry args={[radius * 0.65, 8, 8]} />
+        <meshBasicMaterial color={secondaryColor} transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+// ── Particle field ────────────────────────────────────────────────────────────
+
 function ParticleField() {
   const ref = useRef<THREE.Points>(null!);
 
@@ -113,10 +120,9 @@ function ParticleField() {
       pos[i * 3 + 1] = (Math.random() - 0.5) * 50;
       pos[i * 3 + 2] = (Math.random() - 0.5) * 55 - 15;
       const t = Math.random();
-      // purple to white gradient
-      col[i * 3 + 0] = 0.5 + t * 0.5;
-      col[i * 3 + 1] = 0.1 + t * 0.3;
-      col[i * 3 + 2] = 0.7 + t * 0.3;
+      col[i * 3 + 0] = 0.4 + t * 0.4;
+      col[i * 3 + 1] = 0.05 + t * 0.2;
+      col[i * 3 + 2] = 0.6 + t * 0.3;
     }
     return { positions: pos, colors: col };
   }, []);
@@ -137,59 +143,57 @@ function ParticleField() {
   );
 }
 
-// Substantial nebula clouds — visible blobs of colour
-const NEBULAE: [number, number, number, number, string][] = [
-  [-24, 10, -40, 18, "#1a0040"],
-  [22, -8, -45, 22, "#0d0030"],
-  [4, 20, -55, 24, "#140035"],
-  [-12, -18, -35, 16, "#1e0044"],
-  [30, 14, -38, 14, "#10002e"],
-];
+// ── Grids ─────────────────────────────────────────────────────────────────────
 
-function NebulaClouds() {
-  return (
-    <>
-      {NEBULAE.map(([x, y, z, r, color], i) => (
-        <mesh key={i} position={[x, y, z]}>
-          <sphereGeometry args={[r, 12, 12]} />
-          <meshBasicMaterial
-            color={color as string}
-            transparent
-            opacity={0.04}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      ))}
-    </>
-  );
-}
-
-// Holographic floor grid
 function FloorGrid() {
   const geo = useMemo(() => new THREE.GridHelper(100, 24, "#220044", "#110022"), []);
   return <primitive object={geo} position={[0, -12, -8]} />;
 }
 
-// Faint vertical grid far in the back
-function BackWallGrid() {
-  const geo = useMemo(() => {
-    const g = new THREE.GridHelper(80, 16, "#220066", "#110033");
-    g.rotation.x = Math.PI / 2;
-    return g;
-  }, []);
-  return <primitive object={geo} position={[0, 0, -55]} />;
-}
+// ── Scene ─────────────────────────────────────────────────────────────────────
 
 export function Decorations() {
   return (
     <>
-      <NebulaClouds />
       <ParticleField />
-      <FloatingOctahedra />
-      <TorusRings />
       <FloorGrid />
-      <BackWallGrid />
+
+      <Planet
+        position={[-22, 7, -38]}
+        radius={3.2}
+        color="#1a0035"
+        atmosphereColor="#5500aa"
+        ring={{ color: "#7733cc", innerR: 4.2, outerR: 6.8, tilt: [1.1, 0.2, 0.3] }}
+        rotationSpeed={0.03}
+      />
+      <Planet
+        position={[25, -5, -44]}
+        radius={2.0}
+        color="#0d1a2e"
+        atmosphereColor="#224488"
+        rotationSpeed={0.06}
+      />
+      <Planet
+        position={[-10, 14, -32]}
+        radius={0.9}
+        color="#2d0044"
+        atmosphereColor="#8800cc"
+        rotationSpeed={0.12}
+      />
+      <Planet
+        position={[16, 12, -40]}
+        radius={1.5}
+        color="#1a1a00"
+        atmosphereColor="#665500"
+        rotationSpeed={0.04}
+      />
+
+      <Comet position={[-16, -3, -22]} tailRotation={[0, 0, Math.PI * 0.35]} />
+      <Comet position={[12, 10, -28]} tailRotation={[0, 0, -Math.PI * 0.5]} />
+
+      <Nebula position={[-24, 10, -45]} radius={16} color="#1a0040" secondaryColor="#330066" />
+      <Nebula position={[22, -8, -50]} radius={20} color="#0d0030" secondaryColor="#1a0044" />
+      <Nebula position={[4, 18, -55]} radius={22} color="#140035" secondaryColor="#220055" />
     </>
   );
 }

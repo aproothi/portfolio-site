@@ -24,6 +24,7 @@ interface Props {
 
 export function FloatingNode({ node, isSelected, overlayOpen, phase, onClick }: Props) {
   const groupRef = useRef<THREE.Group>(null!);
+  const glowMatRef = useRef<THREE.MeshBasicMaterial>(null!);
   const [hovered, setHovered] = useState(false);
   const [w, h] = SIZES[node.type];
   const baseY = node.position[1];
@@ -38,6 +39,10 @@ export function FloatingNode({ node, isSelected, overlayOpen, phase, onClick }: 
     groupRef.current.position.y = baseY + Math.sin(t * 0.38 + phase) * 0.14;
     groupRef.current.rotation.y = Math.sin(t * 0.22 + phase * 1.4) * 0.05;
     groupRef.current.rotation.x = Math.sin(t * 0.17 + phase * 0.9) * 0.025;
+
+    if (glowMatRef.current && node.type === "hero" && !isSelected && !hovered) {
+      glowMatRef.current.opacity = 0.18 + Math.sin(t * 1.1 + phase) * 0.10;
+    }
   });
 
   const borderColor = isSelected ? "#ffffff" : hovered ? "#ee99ff" : "#bb66ff";
@@ -69,6 +74,7 @@ export function FloatingNode({ node, isSelected, overlayOpen, phase, onClick }: 
         {/* outer glow halo */}
         <mesh geometry={glowGeo} renderOrder={0}>
           <meshBasicMaterial
+            ref={glowMatRef}
             color="#6600cc"
             transparent
             opacity={glowOpacity}

@@ -15,9 +15,24 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Akshit Proothi · Software Engineer",
+  title: "Akshit Proothi",
   description:
-    "Staff Software Engineer specializing in backend systems, developer tools, and data infrastructure.",
+    "Staff Software Engineer with 15+ years building backend systems, developer tools, and data platforms. Available for freelance and consulting.",
+  metadataBase: new URL("https://aproothi.com"),
+  openGraph: {
+    title: "Akshit Proothi",
+    description:
+      "Staff Software Engineer with 15+ years building backend systems, developer tools, and data platforms.",
+    url: "https://aproothi.com",
+    siteName: "Akshit Proothi",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Akshit Proothi",
+    description:
+      "Staff Software Engineer with 15+ years building backend systems, developer tools, and data platforms.",
+  },
 };
 
 export default function RootLayout({

@@ -16,7 +16,7 @@ export function ConnectionLines({ nodes, edges }: Props) {
   );
 
   const lineObjects = useMemo(() => {
-    const mat = new THREE.LineBasicMaterial({ color: "#441166", transparent: true, opacity: 0.45 });
+    const mat = new THREE.LineBasicMaterial({ color: "#441166", transparent: true, opacity: 0.85 });
     return edges
       .filter(([a, b]) => nodeMap.has(a) && nodeMap.has(b))
       .map(([a, b]) => {
